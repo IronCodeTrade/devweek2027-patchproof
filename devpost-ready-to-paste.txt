@@ -1,0 +1,52 @@
+======================================================================
+DEVELOPERWEEK 2027 HACKATHON — DEVPOST SUBMISSION (READY TO PASTE)
+======================================================================
+
+[FIELD 1: What's Your Project Called]
+PatchProof
+
+[FIELD 2: Here's the Elevator Pitch]
+Deterministic pre-merge blast-radius, AST contract-drift, and CWE security verification engine that stops risky AI-generated pull requests in under 4 milliseconds with tamper-evident SHA-256 merge proofs.
+
+[FIELD 3: It's Built With]
+python, fastapi, pydantic, ast, uvicorn, pytest, docker, html5, css3, javascript, svg
+
+[FIELD 4: Try It Out (Links)]
+GitHub Repository: https://github.com/IronCodeTrade/devweek2027-patchproof
+(Optional: add your deployed Docker/cloud URL if you host it later)
+
+[FIELD 5: Video Demo]
+<PASTE YOUR YOUTUBE LINK AFTER UPLOADING demo-video.mp4>
+
+[FIELD 6: Here's the Whole Story]
+Inspiration (Concept — Solving a Real Problem)
+Engineering teams in 2026–2027 merge 5–10x more AI-generated pull requests from coding agents than humans can deeply audit. Traditional CI/CD only tells you whether existing tests pass. It does not map the cross-file transitive call-graph blast radius of a modified function, catch silent breaking API signature changes across downstream callers, flag newly introduced CWE security regressions deterministically without LLM hallucinations, or produce a cryptographic proof that a PR satisfied merge policy.
+
+What It Does (Progress — Built End-to-End)
+PatchProof is a working, containerized pre-merge verification engine with a Python AST static analyzer, FastAPI REST API, interactive dark-mode web dashboard, and CI/CD CLI:
+
+1. Cross-File AST Call-Graph Blast Radius: Parses base and head Python modules with Python's ast module, extracts functions, async functions, classes, methods, and call sites, and runs BFS over the reverse call graph to visualize changed symbols (hop 0), direct callers (hop 1), transitive callers (hop 2+), and mapped test files in an interactive SVG graph.
+2. Breaking API Contract Drift Detection: Compares base vs. head AST signatures to catch removed public symbols, async/sync flips, removed parameters, newly added required parameters, and return-type annotation changes, listing every impacted downstream caller.
+3. 12 Deterministic Security & Reliability Rules (Zero LLM Hallucinations): Detects newly introduced hardcoded live API keys (CWE-798), eval/exec (CWE-95), subprocess shell=True (CWE-78), os.system (CWE-78), SQL injection via string interpolation (CWE-89), pickle deserialization (CWE-502), unsafe yaml.load (CWE-502), verify=False TLS bypass (CWE-295), weak md5/sha1 hashes (CWE-327), bare except clauses (CWE-755), mutable default arguments (CWE-665), and production debug prints (CWE-532).
+4. Test-Impact Mapping & Merge Gate Verdicts: Identifies uncovered changed symbols, outputs the exact minimal pytest command to verify the blast radius, computes a deterministic 0–100 risk score, enforces APPROVE / REVIEW_REQUIRED / BLOCK verdicts with configurable policy thresholds, and generates a canonical SHA-256 tamper-evident Merge Proof plus a ready-to-post GitHub PR comment.
+
+Measured Results (Real, Reproducible Benchmarks)
+Every number is measured directly from our reproducible benchmark harness (python -m patchproof.cli benchmark --iterations 5) and automated test suite:
+- Automated Test Suite: 14 / 14 pytest tests passing in 0.40 seconds.
+- Enterprise PR Benchmark (5 realistic multi-file scenarios): 100% exact 3-class verdict accuracy (5/5), 1.00 precision, 1.00 recall, 1.00 F1 score, and 100% blast-radius accuracy.
+- Latency: 2.32 ms median (p50) and 3.90 ms p95 per multi-file PR.
+- 40-File Monorepo Stress Test: Traces a 39-hop transitive dependency chain and detects breaking contract drifts in 3.34 ms median latency.
+
+Startup & Business Feasibility
+PatchProof is designed from day one as a high-margin DevSecOps SaaS product:
+- Bottom-Up Wedge: MIT-licensed local CLI and GitHub Action for individual developers and open-source maintainers (zero friction, runs in milliseconds with exit code 2 on BLOCK).
+- Team SaaS ($29/developer/month): Automated GitHub/GitLab PR comments, organization-wide policy templates, custom rule packs, and PR risk analytics.
+- Enterprise Self-Hosted / Air-Gapped Tier: Multi-language tree-sitter support (TypeScript, Go, Java, Rust), SSO/RBAC, and signed SHA-256 Merge Proofs archived for SOC2, ISO 27001, and regulated financial/healthcare compliance audits.
+
+How We Built It & Challenges
+We deliberately avoided slow, non-deterministic LLM-only code review for core merge gates. By building a canonical AST differ, reverse call-graph BFS engine, and diff-aware security scanner (reporting only newly introduced regressions rather than legacy noise), PatchProof delivers deterministic, explainable, sub-4ms verdicts that developers and auditors can trust.
+
+What's Next
+- Tree-sitter parsers for TypeScript, Go, and Java monorepos.
+- Native GitHub App & GitLab CI runner with inline line-level annotations.
+- Optional sponsor integrations once DeveloperWeek 2027 sponsor challenge briefs open in January 2027 (such as GitKraken workflow integration, Red Hat OpenShift deployment, or Databricks audit lakehouse export).

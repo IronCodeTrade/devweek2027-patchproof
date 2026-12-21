@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PatchProof — Deterministic Pre-Merge Blast-Radius &amp; Policy Verification</title>
+<style>
+:root{--bg:#0b0f17;--panel:#111827;--panel-2:#161f31;--border:#243046;--text:#e6edf7;--muted:#93a4be;--accent:#38bdf8;--indigo:#818cf8;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--purple:#a78bfa;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:radial-gradient(circle at 12% 0%,#152238 0%,var(--bg) 48%);color:var(--text);font-family:var(--sans);min-height:100vh;line-height:1.45;}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--border);background:rgba(11,15,23,0.92);position:sticky;top:0;z-index:20;}
+.brand{display:flex;align-items:center;gap:12px;}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;box-shadow:0 0 24px rgba(56,189,248,0.35);}
+.brand h1{font-size:19px;font-weight:700;letter-spacing:-0.02em;}
+.brand span{font-size:12px;color:var(--muted);display:block;}
+.tabs{display:flex;gap:8px;}
+.tab-btn{background:var(--panel);color:var(--muted);border:1px solid var(--border);padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
+.tab-btn.active,.tab-btn:hover{color:#fff;border-color:var(--accent);background:rgba(56,189,248,0.14);}
+.header-badge{font-family:var(--mono);font-size:12px;color:var(--green);background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:5px 12px;border-radius:999px;}
+main{max-width:1760px;margin:0 auto;padding:20px 28px 36px;}
+.view{display:none;}.view.active{display:block;}
+.scenario-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+.scenario-pill{flex:1 1 210px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:11px 14px;cursor:pointer;text-align:left;color:var(--text);}
+.scenario-pill.active{border-color:var(--accent);background:linear-gradient(180deg,rgba(56,189,248,0.15),rgba(17,24,39,0.95));}
+.pill-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.pill-cat{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);font-weight:700;}
+.pill-title{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.badge{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;display:inline-block;}
+.badge-APPROVE,.badge-INFO{background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.4);}
+.badge-REVIEW_REQUIRED,.badge-MEDIUM,.badge-LOW{background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);}
+.badge-BLOCK,.badge-CRITICAL,.badge-HIGH{background:rgba(239,68,68,0.16);color:#f87171;border:1px solid rgba(239,68,68,0.45);}
+.kpi-grid{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:6px;}
+.kpi-val{font-size:24px;font-weight:800;letter-spacing:-0.02em;}
+.kpi-sub{font-size:11.5px;color:var(--muted);margin-top:3px;font-family:var(--mono);}
+.main-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-bottom:18px;}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.card-title{font-size:14px;font-weight:700;}.card-meta{font-size:12px;color:var(--muted);font-family:var(--mono);}
+#graph-container{width:100%;height:350px;background:#0d1320;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted);}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;}
+.bar-row{margin-bottom:10px;}.bar-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.bar-track{height:8px;background:#1e293b;border-radius:999px;overflow:hidden;}.bar-fill{height:100%;border-radius:999px;}
+.finding-list{display:flex;flex-direction:column;gap:10px;max-height:350px;overflow-y:auto;}
+.finding-item{background:var(--panel-2);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:8px;padding:10px 12px;}
+.finding-item.drift{border-left-color:var(--amber);}
+.finding-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;}
+.finding-title{font-size:13px;font-weight:600;}
+.finding-code{font-family:var(--mono);font-size:11.5px;background:#0a0f1a;padding:5px 8px;border-radius:6px;color:#cbd5e1;margin:5px 0;overflow-x:auto;}
+.finding-fix{font-size:12px;color:var(--muted);}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+pre.comment-box{background:#0a0f1a;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:var(--mono);font-size:11.5px;color:#cbd5e1;white-space:pre-wrap;max-height:230px;overflow-y:auto;}
+.cmd-box{background:#0a0f1a;border:1px solid rgba(56,189,248,0.35);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;color:var(--accent);margin:8px 0 12px;}
+.custom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px;}
+textarea{width:100%;min-height:260px;background:#0a0f1a;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:var(--mono);font-size:12px;}
+.btn-primary{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border:none;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;}
+th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:0.05em;}
+.empty-state{color:var(--green);background:rgba(16,185,129,0.08);border:1px dashed rgba(16,185,129,0.35);border-radius:8px;padding:16px;font-size:13px;text-align:center;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">PP</div><div><h1>PatchProof</h1><span>Deterministic Pre-Merge Blast-Radius, Contract-Drift &amp; Security Engine</span></div></div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="inspector" onclick="switchTab('inspector')">PR Blast-Radius Inspector</button>
+    <button class="tab-btn" data-tab="custom" onclick="switchTab('custom')">Custom Diff Analyzer</button>
+    <button class="tab-btn" data-tab="benchmark" onclick="switchTab('benchmark')">Live Benchmark Suite</button>
+  </div>
+  <div class="header-badge">AST Engine v1.0 &bull; Deterministic SHA-256 Proofs</div>
+</header>
+<main>
+  <section id="view-inspector" class="view active">
+    <div id="scenario-bar" class="scenario-bar"></div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Merge Gate Verdict</div><div class="kpi-val" id="kpi-verdict">--</div><div class="kpi-sub" id="kpi-pr-sub">Policy Gate Active</div></div>
+      <div class="kpi"><div class="kpi-label">Deterministic Risk</div><div class="kpi-val" id="kpi-risk">--</div><div class="kpi-sub">Block &ge; 60 &bull; Review &ge; 25</div></div>
+      <div class="kpi"><div class="kpi-label">Blast Radius</div><div class="kpi-val" id="kpi-blast">--</div><div class="kpi-sub" id="kpi-depth">Max depth: --</div></div>
+      <div class="kpi"><div class="kpi-label">Contract Drifts</div><div class="kpi-val" id="kpi-drifts">--</div><div class="kpi-sub">AST Signature Diff</div></div>
+      <div class="kpi"><div class="kpi-label">Security Findings</div><div class="kpi-val" id="kpi-security">--</div><div class="kpi-sub">12 CWE Rules Active</div></div>
+      <div class="kpi"><div class="kpi-label">Analysis Latency</div><div class="kpi-val" id="kpi-latency">--</div><div class="kpi-sub" id="kpi-proof">Proof: --</div></div>
+    </div>
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Cross-File AST Call-Graph Blast Radius</div><div class="card-meta" id="graph-meta">-- nodes &bull; -- edges</div></div>
+        <div id="graph-container"></div>
+        <div class="legend">
+          <span><i class="legend-dot" style="background:#ef4444"></i>Changed Symbol (Hop 0)</span>
+          <span><i class="legend-dot" style="background:#f59e0b"></i>Direct Caller (Hop 1)</span>
+          <span><i class="legend-dot" style="background:#38bdf8"></i>Transitive Caller (Hop 2+)</span>
+          <span><i class="legend-dot" style="background:#10b981"></i>Mapped Test Symbol</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Contract Drifts &amp; Security Findings</div><div class="card-meta" id="findings-meta">0 issues</div></div>
+        <div id="findings-list" class="finding-list"></div>
+      </div>
+    </div>
+    <div class="bottom-grid">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Risk Breakdown &amp; Minimal Test Impact</div><div class="card-meta" id="coverage-meta">Coverage: --%</div></div>
+        <div id="risk-bars"></div>
+        <div style="margin-top:14px;font-size:12px;color:var(--muted);">Recommended Targeted Pytest Command:</div>
+        <div class="cmd-box" id="pytest-cmd">pytest</div>
+        <div style="font-size:12px;color:var(--muted);word-break:break-all;" id="proof-full">SHA-256 Merge Proof: --</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">GitHub PR Comment &amp; Audit Artifact</div><div class="card-meta">Ready for CI/CD</div></div>
+        <pre class="comment-box" id="pr-comment"></pre>
+      </div>
+    </div>
+  </section>
+  <section id="view-custom" class="view">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Live Custom Python AST Analyzer</div><button class="btn-primary" onclick="runCustomAnalysis()">Run Deterministic Analysis</button></div>
+      <div class="custom-grid">
+        <div><div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Base Branch — app/service.py</div><textarea id="custom-base">def process_payout(merchant_id: str, amount_cents: int, idempotency_key: str = "") -&gt; dict:
+    return {"merchant": merchant_id, "amount": amount_cents, "key": idempotency_key}
+
+def trigger_daily_settlement(merchant_id: str, amount_cents: int) -&gt; dict:
+    return process_payout(merchant_id, amount_cents, idempotency_key="daily")
+</textarea></div>
+        <div><div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Head Branch (AI PR) — app/service.py</div><textarea id="custom-head">import subprocess
+
+API_SECRET = "sk_live_84726152439182736455"
+
+def process_payout(merchant_id: str, amount_cents: int, region: str) -&gt; list:
+    subprocess.run(f"echo {merchant_id}", shell=True)
+    return [merchant_id, amount_cents, region]
+
+def trigger_daily_settlement(merchant_id: str, amount_cents: int) -&gt; dict:
+    return process_payout(merchant_id, amount_cents, idempotency_key="daily")
+</textarea></div>
+      </div>
+      <pre class="comment-box" id="custom-output">Click "Run Deterministic Analysis" to inspect contract drift, blast radius, security rules, and SHA-256 proof.</pre>
+    </div>
+  </section>
+  <section id="view-benchmark" class="view">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Verdict Accuracy</div><div class="kpi-val" id="bm-acc">--</div><div class="kpi-sub">Exact 3-class match</div></div>
+      <div class="kpi"><div class="kpi-label">Precision</div><div class="kpi-val" id="bm-prec">--</div><div class="kpi-sub">Zero false blocks</div></div>
+      <div class="kpi"><div class="kpi-label">Recall</div><div class="kpi-val" id="bm-rec">--</div><div class="kpi-sub">All risky PRs caught</div></div>
+      <div class="kpi"><div class="kpi-label">F1 Score</div><div class="kpi-val" id="bm-f1">--</div><div class="kpi-sub">Harmonic mean</div></div>
+      <div class="kpi"><div class="kpi-label">Median Latency (p50)</div><div class="kpi-val" id="bm-p50">--</div><div class="kpi-sub" id="bm-p95">p95: --</div></div>
+      <div class="kpi"><div class="kpi-label">40-File Monorepo</div><div class="kpi-val" id="bm-mono">--</div><div class="kpi-sub" id="bm-mono-sub">39-hop BFS chain</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Measured Benchmark Results Across All Enterprise PR Scenarios</div><button class="btn-primary" onclick="loadBenchmark()">Re-run Live Benchmark</button></div>
+      <table><thead><tr><th>Scenario</th><th>Category</th><th>Expected</th><th>Actual</th><th>Risk</th><th>Drifts</th><th>Security</th><th>Blast Radius</th><th>Latency</th><th>Proof SHA-256</th></tr></thead><tbody id="bm-tbody"></tbody></table>
+    </div>
+  </section>
+</main>
+<script>
+var scenarios = []; var activeScenarioId = null;
+function switchTab(tab){document.querySelectorAll(".tab-btn").forEach(function(b){b.classList.toggle("active",b.dataset.tab===tab);});document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+tab);});if(tab==="benchmark")loadBenchmark();}
+async function init(){var res=await fetch("/api/scenarios");scenarios=await res.json();renderScenarioBar();if(scenarios.length>0){await selectScenario("breaking-contract-drift");}}
+function renderScenarioBar(){var bar=document.getElementById("scenario-bar");bar.innerHTML=scenarios.map(function(s){return "<button class=\"scenario-pill "+(s.id===activeScenarioId?"active":"")+"\" onclick=\"selectScenario('"+s.id+"')\"><div class=\"pill-top\"><span class=\"pill-cat\">"+s.category+"</span><span class=\"badge badge-"+s.expected_verdict+"\">"+s.expected_verdict+"</span></div><div class=\"pill-title\">"+s.title+"</div></button>";}).join("");}
+async function selectScenario(id){activeScenarioId=id;renderScenarioBar();var res=await fetch("/api/analyze/scenario/"+id,{method:"POST"});var report=await res.json();renderReport(report);}
+function renderReport(r){document.getElementById("kpi-verdict").innerHTML="<span class=\"badge badge-"+r.verdict+"\" style=\"font-size:16px;padding:5px 12px;\">"+r.verdict+"</span>";document.getElementById("kpi-pr-sub").textContent=r.files_analyzed+" files scanned • "+r.changed_files.length+" changed";document.getElementById("kpi-risk").textContent=r.risk_score+" / 100";document.getElementById("kpi-blast").textContent=r.blast_radius_count+" symbols";document.getElementById("kpi-depth").textContent="Max transitive depth: "+r.max_blast_depth;document.getElementById("kpi-drifts").textContent=r.contract_drifts.length;document.getElementById("kpi-security").textContent=r.security_findings.length;document.getElementById("kpi-latency").textContent=r.latency_ms.toFixed(2)+" ms";document.getElementById("kpi-proof").textContent="SHA256: "+r.merge_proof.sha256_digest.slice(0,12)+"...";renderGraph(r.nodes,r.edges);renderFindings(r.contract_drifts,r.security_findings);renderRiskBars(r.risk_breakdown);document.getElementById("coverage-meta").textContent="Changed-Symbol Coverage: "+Math.round(r.test_impact.coverage_ratio*100)+"%";document.getElementById("pytest-cmd").textContent=r.test_impact.recommended_pytest_cmd;document.getElementById("proof-full").textContent="Tamper-Evident Merge Proof (SHA-256): "+r.merge_proof.sha256_digest;document.getElementById("pr-comment").textContent=r.pr_comment_markdown;}
+function renderGraph(nodes,edges){var c=document.getElementById("graph-container");document.getElementById("graph-meta").textContent=nodes.length+" nodes • "+edges.length+" edges";var W=820,H=350,groups={};nodes.forEach(function(n){var col=n.role==="test"?3:Math.min(3,n.hop);(groups[col]=groups[col]||[]).push(n);});var cols=Object.keys(groups).map(Number).sort(function(a,b){return a-b;});var pos={},colSpacing=W/Math.max(cols.length+1,2);cols.forEach(function(col,ci){var list=groups[col],x=colSpacing*(ci+1),yStep=H/(list.length+1);list.forEach(function(n,ni){pos[n.id]={x:x,y:yStep*(ni+1)};});});var cm={changed:"#ef4444",direct_caller:"#f59e0b",transitive_caller:"#38bdf8",test:"#10b981",unchanged:"#64748b"};var svg="<svg viewBox=\"0 0 "+W+" "+H+"\" width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#475569\" /></marker></defs>";edges.forEach(function(e){var p1=pos[e.source],p2=pos[e.target];if(!p1||!p2)return;var st=e.kind==="tests"?"#10b981":"#475569";var da=e.kind==="tests"?"stroke-dasharray=\"5,4\"":"";svg+="<line x1=\""+p1.x+"\" y1=\""+p1.y+"\" x2=\""+p2.x+"\" y2=\""+p2.y+"\" stroke=\""+st+"\" stroke-width=\"1.8\" "+da+" marker-end=\"url(#arrow)\" opacity=\"0.85\" />";});nodes.forEach(function(n){var p=pos[n.id],col=cm[n.role]||"#64748b",fs=n.file.split("/").pop();svg+="<g transform=\"translate("+p.x+","+p.y+")\"><rect x=\"-86\" y=\"-22\" width=\"172\" height=\"44\" rx=\"9\" fill=\"#131c2e\" stroke=\""+col+"\" stroke-width=\"2\" /><circle cx=\"-70\" cy=\"0\" r=\"5\" fill=\""+col+"\" /><text x=\"-58\" y=\"-3\" fill=\"#f1f5f9\" font-size=\"11.5\" font-weight=\"700\" font-family=\"ui-monospace, monospace\">"+n.label.slice(0,19)+"</text><text x=\"-58\" y=\"12\" fill=\"#94a3b8\" font-size=\"10\" font-family=\"ui-monospace, monospace\">"+fs+" • hop "+n.hop+"</text></g>";});svg+="</svg>";c.innerHTML=svg;}
+function renderFindings(drifts,findings){var tot=drifts.length+findings.length;document.getElementById("findings-meta").textContent=tot+" finding"+(tot===1?"":"s");var el=document.getElementById("findings-list");if(tot===0){el.innerHTML="<div class=\"empty-state\">Zero contract drifts and zero security regressions detected. Safe to merge under active policy.</div>";return;}var items=[];drifts.forEach(function(d){items.push("<div class=\"finding-item drift\"><div class=\"finding-head\"><span class=\"finding-title\">"+d.drift_type+" — "+d.symbol+"</span><span class=\"badge badge-"+d.severity+"\">"+d.severity+"</span></div><div class=\"finding-code\">"+escapeHtml(d.before)+" &rarr; "+escapeHtml(d.after)+"</div><div class=\"finding-fix\">Impacted callers ("+d.impacted_callers.length+"): "+(d.impacted_callers.join(", ")||"none")+". "+escapeHtml(d.remediation)+"</div></div>");});findings.forEach(function(f){items.push("<div class=\"finding-item\"><div class=\"finding-head\"><span class=\"finding-title\">"+f.rule_id+" ("+f.cwe+") — "+escapeHtml(f.title)+"</span><span class=\"badge badge-"+f.severity+"\">"+f.severity+"</span></div><div class=\"finding-code\">"+f.file+":"+f.lineno+" | "+escapeHtml(f.snippet)+"</div><div class=\"finding-fix\">"+escapeHtml(f.remediation)+"</div></div>");});el.innerHTML=items.join("");}
+function renderRiskBars(rb){var bars=[{l:"Contract Drift Risk",v:rb.contract_drift_score,m:50,c:"#f59e0b"},{l:"Security & Reliability Risk",v:rb.security_score,m:60,c:"#ef4444"},{l:"Transitive Blast Radius Risk",v:rb.blast_radius_score,m:25,c:"#38bdf8"},{l:"Uncovered Changed Symbols",v:rb.test_gap_score,m:20,c:"#a78bfa"}];document.getElementById("risk-bars").innerHTML=bars.map(function(b){return "<div class=\"bar-row\"><div class=\"bar-top\"><span>"+b.l+"</span><span style=\"font-family:var(--mono)\">"+b.v+" / "+b.m+"</span></div><div class=\"bar-track\"><div class=\"bar-fill\" style=\"width:"+Math.min(100,Math.round((b.v/b.m)*100))+"%;background:"+b.c+"\"></div></div></div>";}).join("");}
+async function runCustomAnalysis(){var base=document.getElementById("custom-base").value;var head=document.getElementById("custom-head").value;var res=await fetch("/api/analyze/custom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pr_title:"Custom Interactive Diff",base_files:{"app/service.py":base},head_files:{"app/service.py":head}})});var r=await res.json();document.getElementById("custom-output").textContent=r.pr_comment_markdown+"\n\nFull SHA-256 Proof: "+r.merge_proof.sha256_digest;}
+async function loadBenchmark(){var res=await fetch("/api/benchmark?iterations=5");var bm=await res.json();document.getElementById("bm-acc").textContent=Math.round(bm.verdict_accuracy*100)+"% ("+bm.verdict_exact_matches+"/"+bm.scenarios_total+")";document.getElementById("bm-prec").textContent=Math.round(bm.precision*100)+"%";document.getElementById("bm-rec").textContent=Math.round(bm.recall*100)+"%";document.getElementById("bm-f1").textContent=bm.f1_score.toFixed(2);document.getElementById("bm-p50").textContent=bm.p50_latency_ms+" ms";document.getElementById("bm-p95").textContent="p95: "+bm.p95_latency_ms+" ms";document.getElementById("bm-mono").textContent=bm.monorepo_stress_test.median_latency_ms+" ms";document.getElementById("bm-mono-sub").textContent=bm.monorepo_stress_test.files_analyzed+" files • depth "+bm.monorepo_stress_test.max_blast_depth;document.getElementById("bm-tbody").innerHTML=bm.scenarios.map(function(s){return "<tr><td><strong>"+s.id+"</strong></td><td>"+s.category+"</td><td><span class=\"badge badge-"+s.expected_verdict+"\">"+s.expected_verdict+"</span></td><td><span class=\"badge badge-"+s.actual_verdict+"\">"+s.actual_verdict+"</span></td><td style=\"font-family:var(--mono)\">"+s.risk_score+"/100</td><td style=\"font-family:var(--mono)\">"+s.drifts_found+"</td><td style=\"font-family:var(--mono)\">"+s.security_found+"</td><td style=\"font-family:var(--mono)\">"+s.blast_radius+" (d="+s.max_depth+")</td><td style=\"font-family:var(--mono)\">"+s.median_latency_ms+" ms</td><td style=\"font-family:var(--mono)\">"+s.proof_prefix+"...</td></tr>";}).join("");}
+function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+init();
+</script>
+</body>
+</html>
